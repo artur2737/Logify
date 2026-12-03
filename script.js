@@ -24,6 +24,7 @@ const volumeBtn = document.querySelector('#volumeBtn')
 const volumeSlider = document.querySelector('.volume-slider')
 const likeBtn = document.querySelector('#likeBtn')
 const resultInfo = document.querySelector('#resultInfo')
+let isReapeat = false
 
 async function fetchTracks(endpoint, params = ''){
     try {
@@ -111,4 +112,64 @@ async function renderTracks(tracks){
         })
     })
 }
+function updatePlayandPause(isPLaying){
+    playBtn.innerHTML = isPLaying
+        ? '<rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect>'
+        : '<polygon points="6 4 20 12 6 20 6 4"></polygon>';
+}
+function playTrackById(index){
+    if (
+        index <= 0 || index >= currentSongs.length 
+    ) return ;
+    const track = currentSongs[index];
+    if (
+        !track.audio
+    ) return ;
+    playedSongIndex = index
+    playedSong = track
+    audioPlayer.src = track.audio
+    audioPlayer.play()
+    trackCover.src = track.image || "vinyl.png"
+    trackTitle.innerText = track.name
+    trackArtist.innerText = track.artist_name
+    updatePlayandPause(true)
+}
+
+playBtn.addEventListener("click", () => {
+    if (!audioPlayer.src) {
+        if (currentSongs.length > 0) playTrackById(0);
+        return
+    }
+    if (audioPlayer.paused) {
+        audioPlayer.play()
+        updatePlayandPause(true)
+    } else {
+        audioPlayer.pause()
+        updatePlayandPause(false)
+    }
+})
+
+prevBtn.addEventListener("click", () =>{
+    if (!currentSongs.length) return
+    const prevIndex = playedSongIndex > 0? playedSongIndex - 1 : currentSongs.length - 1
+    playTrackById(prevIndex)
+}) 
+
+nextBtn.addEventListener("click", () =>{
+    if (!currentSongs.length) return
+    const nextIndex = playedSongIndex < currentSongs.length - 1? playedSongIndex + 1 : 0
+    playTrackById(nextIndex)
+}) 
+
+shuffleBtn.addEventListener("click", () =>{
+    if (!currentSongs.length) return
+    const randomIndex = Math.floor(Math.random()* currentSongs.length)
+    playTrackById(randomIndex)
+})
+
+repeatBtn.addEventListener("click", () =>{
+    isReapeat = !isReapeat
+    playTrackById(playedSongIndex)
+})
+
 loadBestTracks()
