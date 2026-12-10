@@ -21,9 +21,11 @@ const nextBtn = document.querySelector('#nextBtn')
 const repeatBtn = document.querySelector('#repeatBtn')
 const queueBtn = document.querySelector('#queueBtn')    
 const volumeBtn = document.querySelector('#volumeBtn')
-const volumeSlider = document.querySelector('.volume-slider')
+const volumeSlider = document.querySelector('.volume-fill')
 const likeBtn = document.querySelector('#likeBtn')
 const resultInfo = document.querySelector('#resultInfo')
+const progressBar = document.querySelector('.progress-bar-container')
+const progressBarFill = document.querySelector('.progress-bar-fill')
 let isReapeat = false
 
 async function fetchTracks(endpoint, params = ''){
@@ -171,5 +173,27 @@ repeatBtn.addEventListener("click", () =>{
     isReapeat = !isReapeat
     playTrackById(playedSongIndex)
 })
+
+audioPlayer.addEventListener("timeupdate", () =>{
+    if (!audioPlayer.duration) return 
+    const progressPercent = (audioPlayer.currentTime / audioPlayer.duration) * 100
+    progressBarFill.style.width = `${progressPercent}%`
+
+})
+
+
+volumeSlider.addEventListener("input", () =>{
+    audioPlayer.volume = volumeSlider.value / 100;
+
+})
+progressBar.addEventListener("click", (event) => {
+    if (!audioPlayer.duration) return
+    const rect = progressBar.getBoundingClientRect()
+    const clickX = event.clientX - rect.left
+    audioPlayer.currentTime = (clickX / rect.width) * audioPlayer.duration
+})
+
+
+
 
 loadBestTracks()
