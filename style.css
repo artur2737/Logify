@@ -569,9 +569,17 @@ svg.nav-icon {
   color: var(--accent-soft);
 }
 
+footer[hidden] {
+  display: none;
+}
+
 footer {
   grid-area: foot;
   background: var(--bg-side);
+}
+
+.player-footer[hidden] {
+  display: none;
 }
 
 .player-footer {
@@ -669,7 +677,8 @@ footer {
 .play-btn {
   display: grid;
   place-items: center;
-  padding: 0;
+  padding-right: 2.5%;
+  padding-top: 1%;
   border: 0;
   border-radius: var(--radius-pill);
   transition: background-color var(--dur) var(--ease), color var(--dur) var(--ease);
@@ -738,6 +747,13 @@ footer {
   background: var(--line-strong);
   border-radius: var(--radius);
   cursor: pointer;
+  touch-action: none;
+  user-select: none;
+}
+
+.volume-slider:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 6px;
 }
 
 .volume-slider::before {

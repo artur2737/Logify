@@ -1,6 +1,6 @@
 const clientId = 'f780b0c8'
 const baseUrl = 'https://api.jamendo.com/v3.0'
-const genreList = [{tag: 'all', name: 'Усі'}, {tag: 'rock', name: 'Рок'}, {tag: 'pop', name: 'Хіп-хоп'}, {tag: 'jazz', name: 'Джаз'}, {tag: 'classical', name: 'Класична'}, {tag: 'electronic', name: 'Електронна'}]
+const genreList = [{tag: 'all', name: 'Усі'}, {tag: 'rock', name: 'Рок'}, {tag: 'hiphop', name: 'Хіп-хоп'}, {tag: 'jazz', name: 'Джаз'}, {tag: 'classical', name: 'Класична'}, {tag: 'electronic', name: 'Електронна'}]
 let currentGenre = 'all'
 let currentSection = 'home' // home, search, genre, favorites
 let favourites = []
@@ -11,7 +11,7 @@ const trackList = document.querySelector('#tracksList')
 const genresRow = document.querySelector('#genresRow')
 const searchInput = document.querySelector('#searchInput')
 const audioPlayer = document.querySelector('#audioPlayer')
-const trackCover = document.querySelector('.track-cover')
+const trackCover = document.querySelector('.player-footer .track-cover')
 const trackTitle = document.querySelector('.track-title')
 const trackArtist = document.querySelector('.track-artist')
 const shuffleBtn = document.querySelector('#shuffleBtn')
@@ -21,12 +21,15 @@ const nextBtn = document.querySelector('#nextBtn')
 const repeatBtn = document.querySelector('#repeatBtn')
 const queueBtn = document.querySelector('#queueBtn')    
 const volumeBtn = document.querySelector('#volumeBtn')
-const volumeSlider = document.querySelector('.volume-fill')
+const volumeSlider = document.querySelector('.volume-slider')
+const volumeFill = document.querySelector('.volume-fill')
+const playerFooter = document.querySelector('.player-footer')
 const likeBtn = document.querySelector('#likeBtn')
-const resultInfo = document.querySelector('#resultInfo')
+const resultInfo = document.querySelector('#resultsInfo')
 const progressBar = document.querySelector('.progress-bar-container')
 const progressBarFill = document.querySelector('.progress-bar-fill')
-let isReapeat = false
+let isRepeat = false
+let volumeBeforeMute = 0.8
 
 async function fetchTracks(endpoint, params = ''){
     try {
@@ -40,6 +43,9 @@ async function fetchTracks(endpoint, params = ''){
         return []
     } 
 }
+function escapeHtml(value) {
+    return String(value ?? '').replace(/[&<>"']/g, ch => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[ch]))
+}
 // Function to transfer seconds to minutes and seconds
 function formatTime(seconds) {
     if (!seconds || isNaN(seconds)) return '0:00'
@@ -52,6 +58,7 @@ async function loadBestTracks(limit = 30){
     showLoading()
     const tracks = await fetchTracks('/tracks/', `&order=popularity_total&limit=${limit}`)
     currentSection = 'home'
+    resultInfo.innerHTML = 'Топ музики'
     if (tracks.length == 0) {
         trackList.innerHTML = '<div class="loading">Не вдалося завантажити треки. Спробуйте пізніше.</div>'
     } else {
@@ -63,6 +70,7 @@ async function loadBestTracks(limit = 30){
 async function searchTracks(query){
     showLoading()
     currentSection = 'search'
+    resultInfo.innerHTML = `Пошук: ${escapeHtml(query)}`
     const tracks = await fetchTracks('/tracks/', `&search=${encodeURIComponent(query)}&limit=30`)
     if (tracks.length === 0) {
         trackList.innerHTML = '<div class="loading">Треки не знайдено.</div>'
@@ -83,6 +91,8 @@ async function loadTracksByGenre(tag){
     }
     if (tracks.length == 0) {
         trackList.innerHTML = '<div class="loading">Треки не знайдено.</div>'
+    } else {
+        renderTracks(tracks)
     }
 }
 // Function to display loading proccess
@@ -94,14 +104,14 @@ async function renderTracks(tracks){
     currentSongs = tracks
     trackList.innerHTML = currentSongs.map((track, index) => {
         const isPLaying = playedSong && String(playedSong.id) === String(track.id)
-        const trackCover = track.image || "vinyl.png"
+        const coverSrc = track.image || "vinyl.png"
         return `
         <div class="track ${isPLaying ? 'playing' : ''}" data-id="${track.id}" data-index="${index}">
         <div class="track-number">${index + 1}</div>
-        <div class="track-cover"><img src="${trackCover}" alt="${track.name}"></div>
+        <div class="track-cover"><img src="${escapeHtml(coverSrc)}" alt="${escapeHtml(track.name)}"></div>
         <div class="track-info-container">
-        <div class="track-name">${track.name}</div>
-        <div class="track-artist">${track.artist_name}</div>
+        <div class="track-name">${escapeHtml(track.name)}</div>
+        <div class="track-artist">${escapeHtml(track.artist_name)}</div>
         </div>
         <div class="track-duration">${formatTime(track.duration)}</div>
         </div>
@@ -115,13 +125,13 @@ async function renderTracks(tracks){
     })
 }
 function updatePlayandPause(isPLaying){
-    playBtn.innerHTML = isPLaying
+    playBtn.querySelector('svg').innerHTML = isPLaying
         ? '<rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect>'
         : '<polygon points="6 4 20 12 6 20 6 4"></polygon>';
 }
 function playTrackById(index){
     if (
-        index <= 0 || index >= currentSongs.length 
+        index < 0 || index >= currentSongs.length 
     ) return ;
     const track = currentSongs[index];
     if (
@@ -130,20 +140,32 @@ function playTrackById(index){
     playedSongIndex = index
     playedSong = track
     audioPlayer.src = track.audio
-    audioPlayer.play()
-    trackCover.src = track.image || "vinyl.png"
+    audioPlayer.play().catch(error => {
+        console.error('Не вдалося відтворити трек:', error)
+        updatePlayandPause(false)
+    })
+    trackCover.style.backgroundImage = `url("${track.image || 'vinyl.png'}")`
+    trackCover.style.backgroundSize = 'cover'
+    trackCover.style.backgroundPosition = 'center'
     trackTitle.innerText = track.name
     trackArtist.innerText = track.artist_name
+    playerFooter.hidden = false
     updatePlayandPause(true)
+    highlightPlaying()
+}
+function highlightPlaying(){
+    document.querySelectorAll('.track').forEach(el => {
+        el.classList.toggle('playing', Number(el.getAttribute('data-index')) === playedSongIndex)
+    })
 }
 
 playBtn.addEventListener("click", () => {
-    if (!audioPlayer.src) {
+    if (!audioPlayer.getAttribute('src')) {
         if (currentSongs.length > 0) playTrackById(0);
         return
     }
     if (audioPlayer.paused) {
-        audioPlayer.play()
+        audioPlayer.play().catch(error => console.error('Не вдалося відтворити трек:', error))
         updatePlayandPause(true)
     } else {
         audioPlayer.pause()
@@ -170,8 +192,9 @@ shuffleBtn.addEventListener("click", () =>{
 })
 
 repeatBtn.addEventListener("click", () =>{
-    isReapeat = !isReapeat
-    playTrackById(playedSongIndex)
+    isRepeat = !isRepeat
+    audioPlayer.loop = isRepeat
+    repeatBtn.classList.toggle('active', isRepeat)
 })
 
 audioPlayer.addEventListener("timeupdate", () =>{
@@ -182,9 +205,37 @@ audioPlayer.addEventListener("timeupdate", () =>{
 })
 
 
-volumeSlider.addEventListener("input", () =>{
-    audioPlayer.volume = volumeSlider.value / 100;
-
+function setVolume(value){
+    const volume = Math.min(1, Math.max(0, value))
+    audioPlayer.volume = volume
+    audioPlayer.muted = volume === 0
+    volumeFill.style.width = `${volume * 100}%`
+    volumeSlider.setAttribute('aria-valuenow', Math.round(volume * 100))
+    if (volume > 0) volumeBeforeMute = volume
+}
+function volumeFromPointer(event){
+    const rect = volumeSlider.getBoundingClientRect()
+    setVolume((event.clientX - rect.left) / rect.width)
+}
+volumeSlider.addEventListener('pointerdown', (event) => {
+    volumeSlider.setPointerCapture(event.pointerId)
+    volumeFromPointer(event)
+})
+volumeSlider.addEventListener('pointermove', (event) => {
+    if (volumeSlider.hasPointerCapture(event.pointerId)) volumeFromPointer(event)
+})
+volumeSlider.addEventListener('keydown', (event) => {
+    const step = 0.05
+    if (event.key === 'ArrowRight' || event.key === 'ArrowUp') setVolume(audioPlayer.volume + step)
+    else if (event.key === 'ArrowLeft' || event.key === 'ArrowDown') setVolume(audioPlayer.volume - step)
+    else return
+    event.preventDefault()
+})
+volumeBtn.addEventListener('click', () => {
+    setVolume(audioPlayer.volume === 0 ? volumeBeforeMute : 0)
+})
+audioPlayer.addEventListener('ended', () => {
+    if (!isRepeat) nextBtn.click()
 })
 progressBar.addEventListener("click", (event) => {
     if (!audioPlayer.duration) return
@@ -193,7 +244,31 @@ progressBar.addEventListener("click", (event) => {
     audioPlayer.currentTime = (clickX / rect.width) * audioPlayer.duration
 })
 
+function renderGenres(){
+    genresRow.innerHTML = genreList.map(g =>
+        `<button class="genre-btn ${g.tag === currentGenre ? 'active' : ''}" data-tag="${g.tag}">${g.name}</button>`
+    ).join('')
+    genresRow.querySelectorAll('.genre-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            currentGenre = btn.dataset.tag
+            searchInput.value = ''
+            renderGenres()
+            if (currentGenre === 'all') loadBestTracks()
+            else loadTracksByGenre(currentGenre)
+        })
+    })
+}
+let searchTimer
+searchInput.addEventListener('input', () => {
+    clearTimeout(searchTimer)
+    searchTimer = setTimeout(() => {
+        const query = searchInput.value.trim()
+        if (query) searchTracks(query)
+        else loadBestTracks()
+    }, 400)
+})
+document.querySelector('#showAllBtn').addEventListener('click', () => loadBestTracks(100))
 
-
-
+setVolume(0.8)
+renderGenres()
 loadBestTracks()
