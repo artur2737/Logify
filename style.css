@@ -677,16 +677,16 @@ footer {
 .play-btn {
   display: grid;
   place-items: center;
-  padding-right: 2.5%;
-  padding-top: 1%;
+  flex: none;
+  padding: 0;
   border: 0;
   border-radius: var(--radius-pill);
   transition: background-color var(--dur) var(--ease), color var(--dur) var(--ease);
 }
 
 .control-btn {
-  width: 2.25rem;
-  height: 2.25rem;
+  width: 3.25rem;
+  height: 3.25rem;
   background: transparent;
   color: var(--text-2);
 }
