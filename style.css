@@ -1274,3 +1274,11 @@ input.volume-slider:focus-visible {
     animation: none !important;
   }
 }
+
+.like-btn.liked {
+    color: #ef4444;
+}
+
+.like-btn.liked svg {
+    fill: #ef4444;
+}

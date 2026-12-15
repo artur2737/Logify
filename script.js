@@ -13,6 +13,7 @@ const genreList = [
 
 let currentGenre = 'all'
 let currentSection = 'home' // home, search, genre, favorites
+let favourites = loadfavoritesFromLocalStorage() || []                       
 let currentSearchQuery = ''
 let currentOffset = 0
 let isLoadingMore = false
@@ -44,6 +45,7 @@ const playerFooter = document.querySelector('.player-footer')
 const resultInfo = document.querySelector('#resultsInfo')
 const progressBar = document.querySelector('.progress-bar-container')
 const progressBarFill = document.querySelector('.progress-bar-fill')
+const navlikedBtn = document.querySelector('#nav-liked')
 const showMoreBtn = document.querySelector('#showMoreBtn')
 const toggleGenresBtn = document.querySelector('#toggleGenresBtn')
 const filterPanel = document.querySelector('#filterPanel')
@@ -362,6 +364,7 @@ function playTrackById(index) {
   playerFooter.hidden = false
   updatePlayandPause(true)
   highlightPlaying()
+  playerFooterClickHandler(track)
 }
 
 function getRandomTrackIndex() {
@@ -508,6 +511,7 @@ navSearchBtn.addEventListener('click', () => {
 })
 
 let searchTimer
+
 searchInput.addEventListener('input', () => {
   clearTimeout(searchTimer)
   searchTimer = setTimeout(() => {
@@ -547,6 +551,58 @@ resetFiltersBtn.addEventListener('click', () => {
   applyFiltersAndSort()
 })
 
+function loadfavoritesFromLocalStorage(){
+    const saved = localStorage.getItem('favourites')
+    return saved ? JSON.parse(saved) : []
+}
+
+function saveFavoritesToLocalStorage(){
+    localStorage.setItem('favourites', JSON.stringify(favourites))
+}
+
+function isSongInFavorites(trackId){
+    return favourites.some(fav => String(fav.id) === String(trackId))
+}
+
+function playerFooterClickHandler(track=playedSong){
+    if(!likeBtn || !track) return
+    if (isSongInFavorites(track.id)) {
+        likeBtn.classList.add('liked')
+    } else {
+        likeBtn.classList.remove('liked')
+    }
+}
+
+function toggleFavorite(track=playedSong){
+    if(!track) return
+    const index = favourites.findIndex(fav => String(fav.id) === String(track.id))
+    if (index !== -1) {
+        favourites.splice(index, 1)
+    } else {
+        favourites.push(track)
+    }
+    saveFavoritesToLocalStorage()
+    playerFooterClickHandler(track)
+    if (currentSection === 'favorites') showFavorites()
+}
+
+function showFavorites(){
+    currentSection = 'favorites'
+    resultInfo.innerHTML = 'Улюблені треки'
+    if (favourites.length === 0) {
+        trackList.innerHTML = '<div class="loading">У вас немає улюблених треків.</div>'
+    } else {
+        renderTracks(favourites)
+    }
+}
+
+likeBtn.addEventListener('click', () => toggleFavorite())
+
+navlikedBtn.addEventListener('click', () => showFavorites())
+
+
+
+playerFooterClickHandler()
 setVolume(0.8)
 renderGenres()
 loadBestTracks(false)
