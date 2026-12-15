@@ -21,11 +21,13 @@ const nextBtn = document.querySelector('#nextBtn')
 const repeatBtn = document.querySelector('#repeatBtn')
 const queueBtn = document.querySelector('#queueBtn')    
 const volumeBtn = document.querySelector('#volumeBtn')
-const volumeSlider = document.querySelector('.volume-fill')
+const volumeSlider = document.querySelector('.volume-slider')
+const volumeFill = document.querySelector('.volume-fill')
 const likeBtn = document.querySelector('#likeBtn')
 const resultInfo = document.querySelector('#resultInfo')
 const progressBar = document.querySelector('.progress-bar-container')
 const progressBarFill = document.querySelector('.progress-bar-fill')
+const favourites_nav = document.querySelector('#nav-liked')
 let isReapeat = false
 
 async function fetchTracks(endpoint, params = ''){
@@ -127,6 +129,8 @@ function playTrackById(index){
     if (
         !track.audio
     ) return ;
+    likeBtn.classList.remove('liked');
+
     playedSongIndex = index
     playedSong = track
     audioPlayer.src = track.audio
@@ -135,6 +139,8 @@ function playTrackById(index){
     trackTitle.innerText = track.name
     trackArtist.innerText = track.artist_name
     updatePlayandPause(true)
+
+    syncLikeButton(track);
 }
 
 playBtn.addEventListener("click", () => {
@@ -193,7 +199,35 @@ progressBar.addEventListener("click", (event) => {
     audioPlayer.currentTime = (clickX / rect.width) * audioPlayer.duration
 })
 
+function syncLikeButton(track) {
+    if (!track) {
+        likeBtn.classList.remove('liked');
+        return;
+    }
+    const isLiked = favourites.some(song => String(song.id) === String(track.id));
+    likeBtn.classList.toggle('liked', isLiked);
+}
 
+likeBtn.addEventListener('click', () => {
+    if (!playedSong) return;
 
+    const index = favourites.findIndex(song => String(song.id) === String(playedSong.id));
+    const isCurrentlyLiked = index !== -1;
+
+    if (isCurrentlyLiked) {
+        favourites.splice(index, 1);
+        likeBtn.classList.remove('liked');
+    } else {
+        favourites.push(playedSong);
+        likeBtn.classList.add('liked');
+    }
+
+    localStorage.setItem('favourites', JSON.stringify(favourites));
+});
+favourites = JSON.parse(localStorage.getItem('favourites')) || [];
+
+favourites_nav.addEventListener('click', () => {
+    currentSection = 'favorites'
+});
 
 loadBestTracks()

@@ -858,6 +858,14 @@ footer {
   color: var(--on-accent);
 }
 
+.like-btn.liked {
+    color: #ef4444;
+}
+
+.like-btn.liked svg {
+    fill: #ef4444;
+}
+
 .play-pause-btn:hover {
   background: var(--text);
   color: var(--ink);
