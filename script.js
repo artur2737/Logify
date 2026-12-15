@@ -3,7 +3,7 @@ const baseUrl = 'https://api.jamendo.com/v3.0'
 const genreList = [{tag: 'all', name: 'Усі'}, {tag: 'rock', name: 'Рок'}, {tag: 'hiphop', name: 'Хіп-хоп'}, {tag: 'jazz', name: 'Джаз'}, {tag: 'classical', name: 'Класична'}, {tag: 'electronic', name: 'Електронна'}]
 let currentGenre = 'all'
 let currentSection = 'home' // home, search, genre, favorites
-let favourites = []
+let favourites = loadfavoritesFromLocalStorage() || []
 let currentSongs = []                          
 let playedSong = null
 let playedSongIndex = -1
@@ -28,6 +28,7 @@ const likeBtn = document.querySelector('#likeBtn')
 const resultInfo = document.querySelector('#resultsInfo')
 const progressBar = document.querySelector('.progress-bar-container')
 const progressBarFill = document.querySelector('.progress-bar-fill')
+const navlikedBtn = document.querySelector('#nav-liked')
 let isRepeat = false
 let volumeBeforeMute = 0.8
 
@@ -152,6 +153,7 @@ function playTrackById(index){
     playerFooter.hidden = false
     updatePlayandPause(true)
     highlightPlaying()
+    playerFooterClickHandler(track)
 }
 function highlightPlaying(){
     document.querySelectorAll('.track').forEach(el => {
@@ -258,7 +260,9 @@ function renderGenres(){
         })
     })
 }
+
 let searchTimer
+
 searchInput.addEventListener('input', () => {
     clearTimeout(searchTimer)
     searchTimer = setTimeout(() => {
@@ -269,6 +273,58 @@ searchInput.addEventListener('input', () => {
 })
 document.querySelector('#showAllBtn').addEventListener('click', () => loadBestTracks(100))
 
+function loadfavoritesFromLocalStorage(){
+    const saved = localStorage.getItem('favourites')
+    return saved ? JSON.parse(saved) : []
+}
+
+function saveFavoritesToLocalStorage(){
+    localStorage.setItem('favourites', JSON.stringify(favourites))
+}
+
+function isSongInFavorites(trackId){
+    return favourites.some(fav => String(fav.id) === String(trackId))
+}
+
+function playerFooterClickHandler(track=playedSong){
+    if(!likeBtn || !track) return
+    if (isSongInFavorites(track.id)) {
+        likeBtn.classList.add('liked')
+    } else {
+        likeBtn.classList.remove('liked')
+    }
+}
+
+function toggleFavorite(track=playedSong){
+    if(!track) return
+    const index = favourites.findIndex(fav => String(fav.id) === String(track.id))
+    if (index !== -1) {
+        favourites.splice(index, 1)
+    } else {
+        favourites.push(track)
+    }
+    saveFavoritesToLocalStorage()
+    playerFooterClickHandler(track)
+    if (currentSection === 'favorites') showFavorites()
+}
+
+function showFavorites(){
+    currentSection = 'favorites'
+    resultInfo.innerHTML = 'Улюблені треки'
+    if (favourites.length === 0) {
+        trackList.innerHTML = '<div class="loading">У вас немає улюблених треків.</div>'
+    } else {
+        renderTracks(favourites)
+    }
+}
+
+likeBtn.addEventListener('click', () => toggleFavorite())
+
+navlikedBtn.addEventListener('click', () => showFavorites())
+
+
+
+playerFooterClickHandler()
 setVolume(0.8)
 renderGenres()
 loadBestTracks()
