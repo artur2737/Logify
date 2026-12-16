@@ -1,6 +1,14 @@
 const clientId = 'f780b0c8'
 const baseUrl = 'https://api.jamendo.com/v3.0'
-const genreList = [{tag: 'all', name: 'Усі'}, {tag: 'rock', name: 'Рок'}, {tag: 'pop', name: 'Хіп-хоп'}, {tag: 'jazz', name: 'Джаз'}, {tag: 'classical', name: 'Класична'}, {tag: 'electronic', name: 'Електронна'}]
+const genreList = [
+    {tag: 'all', name: 'Усі'},
+    {tag: 'rock', name: 'Рок'},
+    {tag: 'pop', name: 'Поп'},
+    {tag: 'hiphop', name: 'Хіп-хоп'},
+    {tag: 'jazz', name: 'Джаз'},
+    {tag: 'classical', name: 'Класична'},
+    {tag: 'electronic', name: 'Електронна'}
+]
 let currentGenre = 'all'
 let currentSection = 'home' // home, search, genre, favorites
 let favourites = []
@@ -23,7 +31,13 @@ const queueBtn = document.querySelector('#queueBtn')
 const volumeBtn = document.querySelector('#volumeBtn')
 const volumeSlider = document.querySelector('.volume-fill')
 const likeBtn = document.querySelector('#likeBtn')
-const resultInfo = document.querySelector('#resultInfo')
+const resultsInfo = document.querySelector('#resultsInfo')
+const toggleGenresBtn = document.querySelector('#toggleGenresBtn')
+const showAllBtn = document.querySelector('#showAllBtn')
+const navHome = document.querySelector('#nav-home')
+const navSearch = document.querySelector('#nav-search')
+const navGenres = document.querySelector('#nav-genres')
+const navLiked = document.querySelector('#nav-liked')
 const progressBar = document.querySelector('.progress-bar-container')
 const progressBarFill = document.querySelector('.progress-bar-fill')
 let isReapeat = false
@@ -52,6 +66,9 @@ async function loadBestTracks(limit = 30){
     showLoading()
     const tracks = await fetchTracks('/tracks/', `&order=popularity_total&limit=${limit}`)
     currentSection = 'home'
+    currentGenre = 'all'
+    updateGenreButtons()
+    resultsInfo.textContent = 'Топ музики'
     if (tracks.length == 0) {
         trackList.innerHTML = '<div class="loading">Не вдалося завантажити треки. Спробуйте пізніше.</div>'
     } else {
@@ -60,10 +77,12 @@ async function loadBestTracks(limit = 30){
     
 }
 
-async function searchTracks(query){
+async function searchTracks(query, limit = 30){
     showLoading()
     currentSection = 'search'
-    const tracks = await fetchTracks('/tracks/', `&search=${encodeURIComponent(query)}&limit=30`)
+    resultsInfo.textContent = `Результати пошуку: ${query}`
+    updateGenreButtons()
+    const tracks = await fetchTracks('/tracks/', `&search=${encodeURIComponent(query)}&limit=${limit}`)
     if (tracks.length === 0) {
         trackList.innerHTML = '<div class="loading">Треки не знайдено.</div>'
     } else {
@@ -71,18 +90,26 @@ async function searchTracks(query){
     }
 }
 
-async function loadTracksByGenre(tag){
+async function loadTracksByGenre(tag, limit = 30){
     showLoading()
     currentSection = 'genre'
+    currentGenre = tag
+    updateGenreButtons()
+    if (tag === 'all') {
+        await loadBestTracks()
+        return
+    }
     const genreObject = genreList.find(g => g.tag === tag)
     const name = genreObject ? genreObject.name : tag.toUpperCase()
-    resultInfo.innerHTML = `Жанр: ${name}`
-    let tracks = await fetchTracks('/tracks/', `&tags=${tag}&limit=30`)
+    resultsInfo.textContent = `Жанр: ${name}`
+    let tracks = await fetchTracks('/tracks/', `&tags=${tag}&limit=${limit}`)
     if (tracks.length == 0) {
-        tracks = await fetchTracks('/tracks/', `&search=${encodeURIComponent(tag)}&limit=30`)
+        tracks = await fetchTracks('/tracks/', `&search=${encodeURIComponent(tag)}&limit=${limit}`)
     }
     if (tracks.length == 0) {
         trackList.innerHTML = '<div class="loading">Треки не знайдено.</div>'
+    } else {
+        renderTracks(tracks)
     }
 }
 // Function to display loading proccess
@@ -121,7 +148,7 @@ function updatePlayandPause(isPLaying){
 }
 function playTrackById(index){
     if (
-        index <= 0 || index >= currentSongs.length 
+        index < 0 || index >= currentSongs.length 
     ) return ;
     const track = currentSongs[index];
     if (
@@ -193,7 +220,111 @@ progressBar.addEventListener("click", (event) => {
     audioPlayer.currentTime = (clickX / rect.width) * audioPlayer.duration
 })
 
+function renderGenreButtons() {
+    genresRow.innerHTML = genreList.map(genre => `
+        <button type="button" class="genre-chip ${genre.tag === currentGenre ? 'is-active' : ''}"
+            data-genre="${genre.tag}" aria-pressed="${genre.tag === currentGenre}">
+            ${genre.name}
+        </button>
+    `).join('')
 
+    genresRow.querySelectorAll('.genre-chip').forEach(button => {
+        button.addEventListener('click', () => {
+            const tag = button.dataset.genre
+            loadTracksByGenre(tag)
+        })
+    })
+}
 
+function updateGenreButtons() {
+    genresRow.querySelectorAll('.genre-chip').forEach(button => {
+        const isActive = button.dataset.genre === currentGenre
+        button.classList.toggle('is-active', isActive)
+        button.setAttribute('aria-pressed', String(isActive))
+    })
+}
 
+function setActiveNav(activeButton) {
+    document.querySelectorAll('.nav-item').forEach(button => {
+        button.classList.toggle('is-active', button === activeButton)
+        if (button === activeButton) {
+            button.setAttribute('aria-current', 'page')
+        } else {
+            button.removeAttribute('aria-current')
+        }
+    })
+}
+
+let searchTimer
+searchInput.addEventListener('input', () => {
+    clearTimeout(searchTimer)
+    const query = searchInput.value.trim()
+    searchTimer = setTimeout(() => {
+        if (query) {
+            setActiveNav(navSearch)
+            searchTracks(query)
+        } else if (currentSection !== 'home') {
+            loadBestTracks()
+            setActiveNav(navHome)
+        }
+    }, 400)
+})
+
+searchInput.addEventListener('keydown', event => {
+    if (event.key === 'Enter') {
+        clearTimeout(searchTimer)
+        const query = searchInput.value.trim()
+        if (query) {
+            setActiveNav(navSearch)
+            searchTracks(query)
+        }
+    }
+})
+
+toggleGenresBtn.addEventListener('click', () => {
+    genresRow.hidden = !genresRow.hidden
+})
+
+navHome.addEventListener('click', () => {
+    setActiveNav(navHome)
+    searchInput.value = ''
+    loadBestTracks()
+})
+
+navSearch.addEventListener('click', () => {
+    setActiveNav(navSearch)
+    searchInput.focus()
+})
+
+navGenres.addEventListener('click', () => {
+    setActiveNav(navGenres)
+    genresRow.hidden = false
+    genresRow.scrollIntoView({behavior: 'smooth', block: 'nearest'})
+})
+
+navLiked.addEventListener('click', () => {
+    setActiveNav(navLiked)
+})
+
+showAllBtn.addEventListener('click', () => {
+    if (currentSection === 'genre' && currentGenre !== 'all') {
+        loadTracksByGenre(currentGenre, 100)
+    } else if (currentSection === 'search' && searchInput.value.trim()) {
+        searchTracks(searchInput.value.trim(), 100)
+    } else {
+        loadBestTracks(100)
+    }
+})
+
+audioPlayer.addEventListener('ended', () => {
+    if (isReapeat) {
+        audioPlayer.currentTime = 0
+        audioPlayer.play()
+    } else {
+        nextBtn.click()
+    }
+})
+
+renderGenreButtons()
+genresRow.hidden = true
 loadBestTracks()
