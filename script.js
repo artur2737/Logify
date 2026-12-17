@@ -5,6 +5,7 @@ const searchInitialPageSize = 60
 const genreList = [
   { tag: 'all', name: 'Усі' },
   { tag: 'rock', name: 'Рок' },
+  { tag: 'pop', name: 'Поп' },
   { tag: 'hiphop', name: 'Хіп-хоп' },
   { tag: 'jazz', name: 'Джаз' },
   { tag: 'classical', name: 'Класична' },
@@ -12,6 +13,7 @@ const genreList = [
 ]
 
 let currentGenre = 'all'
+let genresVisible = false // ряд жанрів прихований, поки не натиснути "Жанри"
 let currentSection = 'home' // home, search, genre, favorites
 let favourites = loadfavoritesFromLocalStorage() || []                       
 let currentSearchQuery = ''
@@ -39,13 +41,6 @@ const playBtn = document.querySelector('#playBtn')
 const nextBtn = document.querySelector('#nextBtn')
 const repeatBtn = document.querySelector('#repeatBtn')
 const volumeBtn = document.querySelector('#volumeBtn')
-const likeBtn = document.querySelector('#likeBtn')
-const toggleGenresBtn = document.querySelector('#toggleGenresBtn')
-const showAllBtn = document.querySelector('#showAllBtn')
-const navHome = document.querySelector('#nav-home')
-const navSearch = document.querySelector('#nav-search')
-const navGenres = document.querySelector('#nav-genres')
-const navLiked = document.querySelector('#nav-liked')
 const volumeSlider = document.querySelector('.volume-slider')
 const volumeFill = document.querySelector('.volume-fill')
 const playerFooter = document.querySelector('.player-footer')
@@ -53,12 +48,19 @@ const resultInfo = document.querySelector('#resultsInfo')
 const progressBar = document.querySelector('.progress-bar-container')
 const progressBarFill = document.querySelector('.progress-bar-fill')
 const navlikedBtn = document.querySelector('#nav-liked')
+const navGenresBtn = document.querySelector('#nav-genres')
+const likeBtn = document.querySelector('#likeBtn')
 const showMoreBtn = document.querySelector('#showMoreBtn')
 const toggleGenresBtn = document.querySelector('#toggleGenresBtn')
 const filterPanel = document.querySelector('#filterPanel')
 const durationFilter = document.querySelector('#durationFilter')
 const sortSelect = document.querySelector('#sortSelect')
 const resetFiltersBtn = document.querySelector('#resetFiltersBtn')
+
+const requiredIds = ['heroBanner', 'tracksList', 'genresRow', 'searchInput', 'audioPlayer', 'showMoreBtn',
+  'toggleGenresBtn', 'filterPanel', 'durationFilter', 'sortSelect', 'resetFiltersBtn', 'likeBtn', 'nav-genres']
+const missingIds = requiredIds.filter(id => !document.getElementById(id))
+if (missingIds.length) console.error('У index.html немає елементів з id:', missingIds.join(', '))
 
 let isRepeat = false
 let isShuffle = false
@@ -95,15 +97,20 @@ function formatTime(seconds) {
 
 function setActiveNav(navId) {
   document.querySelectorAll('.nav-item').forEach(item => {
-    item.classList.toggle('is-active', item.id === navId)
+    const isCurrent = item.id === navId
+    item.classList.toggle('is-active', isCurrent)
+    if (isCurrent) item.setAttribute('aria-current', 'page')
+    else item.removeAttribute('aria-current')
   })
 }
 
 function setPageLayout(section) {
   const isSearchPage = section === 'search'
+  const isFavoritesPage = section === 'favorites'
   heroBanner.hidden = isSearchPage
-  genresRow.hidden = isSearchPage
-  setActiveNav(isSearchPage ? 'nav-search' : 'nav-home')
+  genresRow.hidden = isSearchPage || isFavoritesPage || !genresVisible
+  const showGenresNav = genresVisible || section === 'genre'
+  setActiveNav(isSearchPage ? 'nav-search' : isFavoritesPage ? 'nav-liked' : showGenresNav ? 'nav-genres' : 'nav-home')
 }
 
 function updateShowMoreButton() {
@@ -160,7 +167,12 @@ function applyFiltersAndSort() {
 
   if (!sourceTracks.length) {
     currentSongs = []
-    trackList.innerHTML = '<div class="loading">Не вдалося завантажити треки. Спробуйте пізніше.</div>'
+    const emptyText = currentSection === 'favorites'
+      ? 'У вас немає улюблених треків.'
+      : currentSection === 'search'
+        ? 'Треки не знайдено.'
+        : 'Не вдалося завантажити треки. Спробуйте пізніше.'
+    trackList.innerHTML = `<div class="loading">${emptyText}</div>`
     return
   }
 
@@ -491,12 +503,12 @@ progressBar.addEventListener('click', (event) => {
 
 function renderGenres() {
   genresRow.innerHTML = genreList.map(g =>
-    `<button class="genre-btn ${g.tag === currentGenre ? 'active' : ''}" data-tag="${g.tag}" type="button">${g.name}</button>`
+    `<button type="button" class="genre-chip ${g.tag === currentGenre ? 'is-active' : ''}" data-genre="${g.tag}" aria-pressed="${g.tag === currentGenre}">${g.name}</button>`
   ).join('')
 
-  genresRow.querySelectorAll('.genre-btn').forEach(btn => {
+  genresRow.querySelectorAll('.genre-chip').forEach(btn => {
     btn.addEventListener('click', () => {
-      const selectedTag = btn.dataset.tag
+      const selectedTag = btn.dataset.genre
       currentGenre = selectedTag
       searchInput.value = ''
       renderGenres()
@@ -508,7 +520,21 @@ function renderGenres() {
 
 navHomeBtn.addEventListener('click', () => {
   searchInput.value = ''
+  genresVisible = false
   loadBestTracks(false)
+})
+
+// Кнопка "Жанри": показує/ховає ряд жанрів (з пошуку чи вподобаних повертає на головну)
+navGenresBtn.addEventListener('click', () => {
+  if (currentSection === 'search' || currentSection === 'favorites') {
+    searchInput.value = ''
+    genresVisible = true
+    loadBestTracks(false)
+  } else {
+    genresVisible = !genresVisible
+    setPageLayout(currentSection)
+  }
+  if (genresVisible) genresRow.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
 })
 
 navSearchBtn.addEventListener('click', () => {
@@ -531,6 +557,13 @@ searchInput.addEventListener('input', () => {
       loadBestTracks(false)
     }
   }, 400)
+})
+
+searchInput.addEventListener('keydown', (event) => {
+  if (event.key !== 'Enter') return
+  clearTimeout(searchTimer)
+  const query = searchInput.value.trim()
+  if (query) openSearchPage(query, false)
 })
 
 showMoreBtn.addEventListener('click', () => {
@@ -558,60 +591,21 @@ resetFiltersBtn.addEventListener('click', () => {
   applyFiltersAndSort()
 })
 
-function renderGenreButtons() {
-    genresRow.innerHTML = genreList.map(genre => `
-        <button type="button" class="genre-chip ${genre.tag === currentGenre ? 'is-active' : ''}"
-            data-genre="${genre.tag}" aria-pressed="${genre.tag === currentGenre}">
-            ${genre.name}
-        </button>
-    `).join('')
-
-    genresRow.querySelectorAll('.genre-chip').forEach(button => {
-        button.addEventListener('click', () => {
-            const tag = button.dataset.genre
-            loadTracksByGenre(tag)
-        })
-    })
-}
-
-function updateGenreButtons() {
-    genresRow.querySelectorAll('.genre-chip').forEach(button => {
-        const isActive = button.dataset.genre === currentGenre
-        button.classList.toggle('is-active', isActive)
-        button.setAttribute('aria-pressed', String(isActive))
-    })
-}
-
-
-toggleGenresBtn.addEventListener('click', () => {
-    genresRow.hidden = !genresRow.hidden
-})
-
-
-navGenres.addEventListener('click', () => {
-    setActiveNav(navGenres)
-    genresRow.hidden = false
-    genresRow.scrollIntoView({behavior: 'smooth', block: 'nearest'})
-})
-
-showAllBtn.addEventListener('click', () => {
-    if (currentSection === 'genre' && currentGenre !== 'all') {
-        loadTracksByGenre(currentGenre, 100)
-    } else if (currentSection === 'search' && searchInput.value.trim()) {
-        searchTracks(searchInput.value.trim(), 100)
-    } else {
-        loadBestTracks(100)
-    }
-})
-renderGenreButtons()
-genresRow.hidden = true
 function loadfavoritesFromLocalStorage(){
-    const saved = localStorage.getItem('favourites')
-    return saved ? JSON.parse(saved) : []
+    try {
+        const saved = localStorage.getItem('favourites')
+        return saved ? JSON.parse(saved) : []
+    } catch (error) {
+        return []
+    }
 }
 
 function saveFavoritesToLocalStorage(){
-    localStorage.setItem('favourites', JSON.stringify(favourites))
+    try {
+        localStorage.setItem('favourites', JSON.stringify(favourites))
+    } catch (error) {
+        console.error('Не вдалося зберегти вподобані:', error)
+    }
 }
 
 function isSongInFavorites(trackId){
@@ -642,41 +636,19 @@ function toggleFavorite(track=playedSong){
 
 function showFavorites(){
     currentSection = 'favorites'
-    resultInfo.innerHTML = 'Улюблені треки'
-    if (favourites.length === 0) {
-        trackList.innerHTML = '<div class="loading">У вас немає улюблених треків.</div>'
-    } else {
-        renderTracks(favourites)
-    }
+    currentSearchQuery = ''
+    hasMoreTracks = false
+    isLoadingMore = false
+    sourceTracks = [...favourites]
+    setPageLayout('favorites')
+    resultInfo.textContent = 'Улюблені треки'
+    updateShowMoreButton()
+    applyFiltersAndSort()
 }
 
 likeBtn.addEventListener('click', () => toggleFavorite())
 
 navlikedBtn.addEventListener('click', () => showFavorites())
-
-document.querySelectorAll('.nav-item').forEach(item => {
-  item.addEventListener('click', () => {
-    document.querySelectorAll('.nav-item').forEach(btn => {
-      const isCurrent = btn === item;
-      btn.classList.toggle('is-active', isCurrent);
-      if (isCurrent) btn.setAttribute('aria-current', 'page');
-      else btn.removeAttribute('aria-current');
-    });
-
-    if (item.id === 'nav-home') {
-      currentGenre = 'all';
-      searchInput.value = '';
-      renderGenres();
-      loadBestTracks();
-    } else if (item.id === 'nav-search') {
-      searchInput.focus();
-    } else if (item.id === 'nav-genres') {
-      genresRow.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    } else if (item.id === 'nav-liked') {
-      showFavorites();
-    }
-  });
-});
 
 playerFooterClickHandler()
 setVolume(0.8)
