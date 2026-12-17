@@ -39,6 +39,13 @@ const playBtn = document.querySelector('#playBtn')
 const nextBtn = document.querySelector('#nextBtn')
 const repeatBtn = document.querySelector('#repeatBtn')
 const volumeBtn = document.querySelector('#volumeBtn')
+const likeBtn = document.querySelector('#likeBtn')
+const toggleGenresBtn = document.querySelector('#toggleGenresBtn')
+const showAllBtn = document.querySelector('#showAllBtn')
+const navHome = document.querySelector('#nav-home')
+const navSearch = document.querySelector('#nav-search')
+const navGenres = document.querySelector('#nav-genres')
+const navLiked = document.querySelector('#nav-liked')
 const volumeSlider = document.querySelector('.volume-slider')
 const volumeFill = document.querySelector('.volume-fill')
 const playerFooter = document.querySelector('.player-footer')
@@ -551,6 +558,53 @@ resetFiltersBtn.addEventListener('click', () => {
   applyFiltersAndSort()
 })
 
+function renderGenreButtons() {
+    genresRow.innerHTML = genreList.map(genre => `
+        <button type="button" class="genre-chip ${genre.tag === currentGenre ? 'is-active' : ''}"
+            data-genre="${genre.tag}" aria-pressed="${genre.tag === currentGenre}">
+            ${genre.name}
+        </button>
+    `).join('')
+
+    genresRow.querySelectorAll('.genre-chip').forEach(button => {
+        button.addEventListener('click', () => {
+            const tag = button.dataset.genre
+            loadTracksByGenre(tag)
+        })
+    })
+}
+
+function updateGenreButtons() {
+    genresRow.querySelectorAll('.genre-chip').forEach(button => {
+        const isActive = button.dataset.genre === currentGenre
+        button.classList.toggle('is-active', isActive)
+        button.setAttribute('aria-pressed', String(isActive))
+    })
+}
+
+
+toggleGenresBtn.addEventListener('click', () => {
+    genresRow.hidden = !genresRow.hidden
+})
+
+
+navGenres.addEventListener('click', () => {
+    setActiveNav(navGenres)
+    genresRow.hidden = false
+    genresRow.scrollIntoView({behavior: 'smooth', block: 'nearest'})
+})
+
+showAllBtn.addEventListener('click', () => {
+    if (currentSection === 'genre' && currentGenre !== 'all') {
+        loadTracksByGenre(currentGenre, 100)
+    } else if (currentSection === 'search' && searchInput.value.trim()) {
+        searchTracks(searchInput.value.trim(), 100)
+    } else {
+        loadBestTracks(100)
+    }
+})
+renderGenreButtons()
+genresRow.hidden = true
 function loadfavoritesFromLocalStorage(){
     const saved = localStorage.getItem('favourites')
     return saved ? JSON.parse(saved) : []
