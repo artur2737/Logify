@@ -16,19 +16,19 @@
     </div>
     <div class="navigator">
       <nav class="nav-list">
-        <button class="nav-item is-active" id="nav-home">
+        <button class="nav-item is-active" id="nav-home" type="button">
           <span class="nav-icon">🏠</span>
           <span class="nav-text">Головна</span>
         </button>
-        <button class="nav-item" id="nav-search">
+        <button class="nav-item" id="nav-search" type="button">
           <span class="nav-icon">🔍</span>
           <span class="nav-text">Пошук</span>
         </button>
-        <button class="nav-item" id="nav-genres">
+        <button class="nav-item" id="nav-genres" type="button">
           <span class="nav-icon">🎵</span>
           <span class="nav-text">Жанри</span>
         </button>
-        <button class="nav-item" id="nav-liked">
+        <button class="nav-item" id="nav-liked" type="button">
           <span class="nav-icon">❤️</span>
           <span class="nav-text">Вподобані</span>
         </button>
@@ -37,18 +37,48 @@
   </header>
 
   <main class="main-wrapper">
-    <div class="top-header">
-      <div class="search-bar">
-        <svg class="nav-icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-        <input type="text" id="searchInput" placeholder="Артист, трек або жанр">
+    <div class="sticky-top-bar">
+      <div class="top-header">
+        <div class="search-bar">
+          <svg class="nav-icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+          <input type="text" id="searchInput" placeholder="Артист, трек або жанр">
+        </div>
+        <button class="filter-btn" id="toggleGenresBtn" type="button" aria-expanded="false" aria-controls="filterPanel">
+          <svg class="nav-icon" viewBox="0 0 24 24"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon></svg>
+          <span>Фільтр</span>
+        </button>
       </div>
-      <button class="filter-btn" id="toggleGenresBtn">
-        <svg class="nav-icon" viewBox="0 0 24 24"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon></svg>
-        <span>Фільтр</span>
-      </button>
+
+      <div class="filter-panel" id="filterPanel" hidden>
+        <div class="filter-group">
+          <label class="filter-label" for="durationFilter">Тривалість</label>
+          <select class="filter-select" id="durationFilter">
+            <option value="all">Усі треки</option>
+            <option value="short">До 3 хв</option>
+            <option value="medium">3–5 хв</option>
+            <option value="long">Понад 5 хв</option>
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <label class="filter-label" for="sortSelect">Сортування</label>
+          <select class="filter-select" id="sortSelect">
+            <option value="default">За замовчуванням</option>
+            <option value="title-asc">Назва (А–Я)</option>
+            <option value="title-desc">Назва (Я–А)</option>
+            <option value="artist-asc">Артист (А–Я)</option>
+            <option value="duration-asc">Коротші спочатку</option>
+            <option value="duration-desc">Довші спочатку</option>
+          </select>
+        </div>
+
+        <button class="filter-reset-btn" id="resetFiltersBtn" type="button">Скинути</button>
+      </div>
+
+      <div class="genres-row" id="genresRow"></div>
     </div>
 
-    <section class="hero-banner">
+    <section class="hero-banner" id="heroBanner">
       <div class="hero-content">
         <p class="hero-subtitle">Музичний каталог</p>
         <h1 class="hero-title">Твій звук на сьогодні</h1>
@@ -64,70 +94,63 @@
       </div>
     </section>
 
-    <div class="genres-row" id="genresRow">
-      
-    </div>
-
     <div class="section-header">
       <h2 class="section-title" id="resultsInfo">Топ музики</h2>
-      <button class="show-all-link" id="showAllBtn">Показати все</button>
     </div>
 
-    <div class="tracks-list" id="tracksList">
-  
+    <div class="tracks-list" id="tracksList"></div>
+
+    <div class="load-more-container">
+      <button class="load-more-btn" id="showMoreBtn" type="button" hidden>Показати більше</button>
     </div>
   </main>
 
-  <footer class="player-footer">
-  <div class="progress-bar-container">
-    <div class="progress-bar-fill" style="width: 38%;"></div>
-  </div>
-  
-  <div class="track-info">
-    <div class="track-cover"></div>
-    <div class="track-details">
-      <span class="track-title">Iron pulse</span>
-      <span class="track-artist">Northline</span>
+  <footer class="player-footer" hidden>
+    <div class="progress-bar-container">
+      <div class="progress-bar-fill" style="width: 0%;"></div>
     </div>
 
-  </div>
-
-  <div class="player-controls">
-    <button class="control-btn" title="Перемішати" id="shuffleBtn">
-      <svg viewBox="0 0 24 24"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
-    </button>
-    <button class="control-btn" title="Попередній трек" id="prevBtn">
-      <svg viewBox="0 0 24 24"><polygon points="19 20 9 12 19 4 19 20"/><line x1="5" y1="19" x2="5" y2="5"/></svg>
-    </button>
-    <button class="play-btn" title="Відтворити" id="playBtn">
-      <svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-    </button>
-    <button class="control-btn" title="Наступний трек" id="nextBtn">
-      <svg viewBox="0 0 24 24"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/></svg>
-    </button>
-    <button class="control-btn" title="Повтор" id="repeatBtn">
-      <svg viewBox="0 0 24 24"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
-    </button>
-  </div>
-
-  <div class="extra-controls">
-    <button class="control-btn like-btn" title="Додати в улюблене" id="likeBtn" aria-label="Вподобати трек">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
-      </svg>
-    </button>
-    <button class="control-btn" title="Черга відтворення" id="queueBtn">
-      <svg viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
-    </button>
-    <button class="control-btn" title="Гучність" id="volumeBtn">
-      <svg viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
-    </button>
-    <div class="volume-slider">
-      <div class="volume-fill"></div>
+    <div class="track-info">
+      <div class="track-cover"></div>
+      <div class="track-details">
+        <span class="track-title">Iron pulse</span>
+        <span class="track-artist">Northline</span>
+      </div>
     </div>
-  </div>
-</footer>
-  <audio id="audioPlayer" preload="auto"></audio>  
+
+    <div class="player-controls">
+      <button class="control-btn" title="Перемішати" id="shuffleBtn" type="button">
+        <svg viewBox="0 0 24 24"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
+      </button>
+      <button class="control-btn" title="Попередній трек" id="prevBtn" type="button">
+        <svg viewBox="0 0 24 24"><polygon points="19 20 9 12 19 4 19 20"/><line x1="5" y1="19" x2="5" y2="5"/></svg>
+      </button>
+      <button class="play-btn" title="Відтворити" id="playBtn" type="button">
+        <svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+      </button>
+      <button class="control-btn" title="Наступний трек" id="nextBtn" type="button">
+        <svg viewBox="0 0 24 24"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/></svg>
+      </button>
+      <button class="control-btn" title="Повтор" id="repeatBtn" type="button">
+        <svg viewBox="0 0 24 24"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+      </button>
+    </div>
+
+    <div class="extra-controls">
+      <button class="control-btn like-btn" title="Додати в улюблене" id="likeBtn" type="button" aria-label="Вподобати трек">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+        </svg>
+      </button>
+      <button class="control-btn" title="Гучність" id="volumeBtn" type="button">
+        <svg viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+      </button>
+      <div class="volume-slider" role="slider" tabindex="0" aria-label="Гучність" aria-valuemin="0" aria-valuemax="100" aria-valuenow="80">
+        <div class="volume-fill"></div>
+      </div>
+    </div>
+  </footer>
+  <audio id="audioPlayer" preload="auto"></audio>
   <script src="script.js"></script>
 </body>
 </html>
