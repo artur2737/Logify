@@ -322,7 +322,29 @@ likeBtn.addEventListener('click', () => toggleFavorite())
 
 navlikedBtn.addEventListener('click', () => showFavorites())
 
+document.querySelectorAll('.nav-item').forEach(item => {
+  item.addEventListener('click', () => {
+    document.querySelectorAll('.nav-item').forEach(btn => {
+      const isCurrent = btn === item;
+      btn.classList.toggle('is-active', isCurrent);
+      if (isCurrent) btn.setAttribute('aria-current', 'page');
+      else btn.removeAttribute('aria-current');
+    });
 
+    if (item.id === 'nav-home') {
+      currentGenre = 'all';
+      searchInput.value = '';
+      renderGenres();
+      loadBestTracks();
+    } else if (item.id === 'nav-search') {
+      searchInput.focus();
+    } else if (item.id === 'nav-genres') {
+      genresRow.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    } else if (item.id === 'nav-liked') {
+      showFavorites();
+    }
+  });
+});
 
 playerFooterClickHandler()
 setVolume(0.8)
